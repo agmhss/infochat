@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>School Voice Buddy — Circulars & Daily News</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Nunito', ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: #c7d2fe;
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Listening pulse animation */
+    @keyframes pulse-mic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); transform: scale(1.06); }
+    }
+    .listening {
+      animation: pulse-mic 1.2s infinite;
+      background: linear-gradient(135deg, #f43f5e, #e11d48) !important;
+      color: white !important;
+      border-color: #be123c !important;
+    }
+    /* Avatar subtle breathing & speaking aura */
+    @keyframes avatar-breathe {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes avatar-talk-bob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(1.2deg); }
+    }
+    @keyframes ring-pulse {
+      0%, 100% { transform: scale(1); opacity: 0.55; }
+      50% { transform: scale(1.12); opacity: 0.15; }
+    }
+    .avatar-idle {
+      animation: avatar-breathe 3.2s ease-in-out infinite;
+    }
+    .avatar-speaking {
+      animation: avatar-talk-bob 0.36s ease-in-out infinite;
+    }
+    .speaking-ring {
+      animation: ring-pulse 1.1s ease-in-out infinite;
+    }
+    /* Live Voice Waveform Bars */
+    @keyframes wave-bounce {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      transform-origin: center;
+      transform: scaleY(0.35);
+      transition: background-color 0.2s ease;
+    }
+    .wave-active .wave-bar {
+      animation: wave-bounce 0.55s ease-in-out infinite;
+    }
+    .wave-active .wave-bar:nth-child(1) { animation-delay: 0.00s; }
+    .wave-active .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .wave-active .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .wave-active .wave-bar:nth-child(4) { animation-delay: 0.10s; }
+    .wave-active .wave-bar:nth-child(5) { animation-delay: 0.20s; }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-sky-100 via-indigo-50 to-amber-50 text-slate-800 h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col select-none sm:select-auto">
+
+  <!-- Compact two-line header: title first, controls underneath -->
+  <header class="bg-white/95 backdrop-blur-md border-b-2 border-indigo-100 shrink-0 z-20">
+    <div class="max-w-4xl mx-auto px-2.5 sm:px-4 py-1.5 flex flex-col items-center gap-1">
+      <div class="text-center leading-tight">
+        <h1 class="text-base sm:text-lg font-extrabold text-indigo-950">Voice Buddy</h1>
+        <p class="text-[11px] sm:text-xs text-indigo-600 font-extrabold tracking-wide">AGMHSS Patteeswaram</p>
+      </div>
+
+      <!-- Controls sit below the school name -->
+      <div class="w-full flex items-center justify-center gap-1.5 flex-wrap">
+        <div class="inline-flex rounded-xl bg-indigo-50 p-0.5 border border-indigo-200" role="group" aria-label="Language">
+          <button id="btn-lang-en" type="button" class="min-h-[30px] px-2.5 text-[11px] sm:text-xs font-extrabold rounded-lg transition bg-white text-indigo-900 shadow-sm">EN</button>
+          <button id="btn-lang-ta" type="button" class="min-h-[30px] px-2.5 text-[11px] sm:text-xs font-extrabold rounded-lg transition text-indigo-600 hover:text-indigo-900">தமிழ்</button>
+        </div>
+        <button id="btn-pause-voice" type="button" title="Pause / Stop Voice" class="min-h-[32px] px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 border-amber-300 bg-amber-100 hover:bg-amber-200 active:translate-y-0.5 text-amber-900 transition flex items-center justify-center gap-1">
+          <span>⏸️</span><span id="pause-status-label">Pause</span>
+        </button>
+        <button id="btn-toggle-voice" type="button" title="Toggle Voice Replies" class="min-h-[32px] px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 transition flex items-center justify-center gap-1 bg-emerald-100 text-emerald-900 border-emerald-300 active:translate-y-0.5">
+          <span id="voice-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span><span id="voice-status-label">ON</span>
+        </button>
+        <button id="btn-reset-chat" type="button" title="Start New Chat" class="min-h-[32px] px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 border-rose-200 bg-rose-50 hover:bg-rose-100 active:translate-y-0.5 text-rose-700 transition flex items-center justify-center gap-1">
+          <span>🧹</span><span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace (Fits 100% of remaining viewport height without outer scroll) -->
+  <main class="flex-1 min-h-0 max-w-4xl w-full mx-auto px-2 sm:px-4 py-1.5 sm:py-3 grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-4">
+
+    <!-- Avatar Stage: Compact Horizontal Card on Mobile, Full Stage on Desktop -->
+    <aside class="md:col-span-4 bg-white/95 rounded-2xl sm:rounded-3xl border-2 border-indigo-100 shadow-sm px-2.5 py-2 sm:p-4 flex flex-row md:flex-col items-start md:items-center justify-start md:justify-between gap-2.5 shrink-0">
+      
+      <!-- Lip-Sync Avatar SVG -->
+      <div class="relative flex items-start justify-center shrink-0 md:my-2">
+        <div id="avatar-speaking-ring" class="hidden speaking-ring absolute w-20 h-20 sm:w-36 sm:h-36 rounded-full bg-amber-300/40 pointer-events-none"></div>
+        <div id="avatar-motion-wrap" class="avatar-idle relative w-20 h-20 sm:w-36 sm:h-36 rounded-2xl sm:rounded-3xl bg-gradient-to-b from-sky-100 via-indigo-50 to-amber-50 border-2 border-indigo-200 flex items-center justify-center shadow-inner overflow-hidden">
+          <svg id="school-avatar-svg" viewBox="0 0 180 180" class="w-20 h-20 sm:w-36 sm:h-36" aria-label="School Assistant Avatar">
+            <!-- Shoulders / Friendly School Sweater -->
+            <path d="M28 168 C32 132, 60 118, 90 118 C120 118, 148 132, 152 168 Z" fill="#4f46e5" />
+            <!-- Shirt Collar & Star Badge -->
+            <polygon points="75,118 90,146 105,118" fill="#ffffff" />
+            <polygon points="87,125 93,125 95,155 90,163 85,155" fill="#f59e0b" />
+            <!-- Neck -->
+            <rect x="78" y="100" width="24" height="22" rx="10" fill="#eab38a" />
+            <!-- Ears -->
+            <ellipse cx="47" cy="76" rx="7" ry="11" fill="#e2a679" />
+            <ellipse cx="133" cy="76" rx="7" ry="11" fill="#e2a679" />
+            <!-- Head -->
+            <rect x="52" y="34" width="76" height="74" rx="34" fill="#f3be94" />
+            <!-- Hair -->
+            <path d="M51 64 C50 32, 72 22, 92 22 C116 22, 130 34, 129 64 C122 47, 108 42, 90 42 C72 42, 58 48, 51 64 Z" fill="#1e293b" />
+            <!-- Friendly Glasses -->
+            <g stroke="#312e81" stroke-width="2.6" fill="rgba(255,255,255,0.3)">
+              <rect x="61" y="64" width="24" height="16" rx="6" />
+              <rect x="95" y="64" width="24" height="16" rx="6" />
+              <line x1="85" y1="72" x2="95" y2="72" />
+            </g>
+            <!-- Eyes -->
+            <g id="avatar-eyes">
+              <circle id="eye-left" cx="73" cy="72" r="3.8" fill="#0f172a" />
+              <circle id="eye-right" cx="107" cy="72" r="3.8" fill="#0f172a" />
+              <circle cx="74.4" cy="70.6" r="1.4" fill="#ffffff" />
+              <circle cx="108.4" cy="70.6" r="1.4" fill="#ffffff" />
+            </g>
+            <!-- Eyebrows -->
+            <path id="brow-left" d="M64 59 Q73 55 82 59" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <path id="brow-right" d="M98 59 Q107 55 116 59" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            <!-- Rosy Cheeks -->
+            <ellipse cx="64" cy="86" rx="6.5" ry="4" fill="#fb7185" opacity="0.55" />
+            <ellipse cx="116" cy="86" rx="6.5" ry="4" fill="#fb7185" opacity="0.55" />
+            <!-- Lip-Sync Mouth Shapes -->
+            <g id="avatar-mouth-group">
+              <path id="mouth-closed" d="M78 93 Q90 101 102 93" stroke="#9f1239" stroke-width="3.2" stroke-linecap="round" fill="none" />
+              <ellipse id="mouth-small" cx="90" cy="94" rx="5.5" ry="4.5" fill="#be123c" stroke="#881337" stroke-width="1.5" style="display:none;" />
+              <path id="mouth-mid" d="M79 92 Q90 104 101 92 Z" fill="#be123c" stroke="#881337" stroke-width="1.5" style="display:none;" />
+              <g id="mouth-open" style="display:none;">
+                <ellipse cx="90" cy="94.5" rx="9" ry="7.5" fill="#881337" />
+                <path d="M83 97 Q90 93 97 97 Q90 101 83 97 Z" fill="#fb7185" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Status, Live Voice Waveform, Repeat Button & Topic Pills -->
+      <div class="flex-1 md:w-full min-w-0 flex flex-col md:items-center text-left md:text-center gap-1">
+        <div class="flex items-center justify-between md:justify-center gap-1.5 w-full">
+          <!-- Status + Live Waveform -->
+          <span id="avatar-badge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+            <span id="avatar-dot" class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <span id="avatar-state-text">Ready ✨</span>
+            <!-- Live 5-Bar Voice Waveform -->
+            <span id="voice-waveform" class="inline-flex items-center gap-[2px] h-3 ml-0.5" aria-hidden="true">
+              <span class="wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400"></span>
+              <span class="wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400"></span>
+              <span class="wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400"></span>
+              <span class="wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400"></span>
+              <span class="wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400"></span>
+            </span>
+          </span>
+
+          <!-- Easy-to-tap Repeat Last Reply Button -->
+          <button id="btn-repeat-last" type="button" title="Repeat Last Answer"
+            class="min-h-[30px] px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-sky-100 hover:bg-sky-200 active:translate-y-0.5 text-sky-900 border border-sky-300 transition inline-flex items-center gap-1 shrink-0 shadow-2xs">
+            <span>🔁</span>
+            <span id="repeat-btn-label">Repeat</span>
+          </button>
+        </div>
+
+        <p id="avatar-caption" class="text-[11px] sm:text-xs text-slate-600 font-semibold leading-snug truncate md:whitespace-normal">
+          Tap the 🎤 mic below and ask me anything!
+        </p>
+
+        <!-- Topic Pills -->
+        <div class="flex items-center md:justify-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+          <button type="button" class="news-cat-btn shrink-0 min-h-[26px] text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-200 transition" data-q="today daily student news">
+            📰 All News
+          </button>
+          <button type="button" class="news-cat-btn shrink-0 min-h-[26px] text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 transition" data-q="tamil nadu news">
+            🌴 Tamil Nadu
+          </button>
+          <button type="button" class="news-cat-btn shrink-0 min-h-[26px] text-[10px] sm:text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-200 transition" data-q="sports news">
+            ⚽ Sports
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat & Mic Input Card (Fills remaining height cleanly) -->
+    <section class="md:col-span-8 flex-1 min-h-0 bg-white rounded-2xl sm:rounded-3xl border-2 border-indigo-100 shadow-sm flex flex-col overflow-hidden">
+
+      <!-- Playful Quick Prompts Strip -->
+      <div class="px-2.5 py-1.5 bg-gradient-to-r from-indigo-50/80 via-sky-50/80 to-amber-50/80 border-b border-indigo-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <span class="text-[10px] font-extrabold text-indigo-500 uppercase tracking-wider shrink-0">Try:</span>
+        <button type="button" class="quick-ask shrink-0 min-h-[28px] text-[11px] sm:text-xs font-bold bg-white hover:bg-amber-50 text-indigo-900 border border-indigo-200 rounded-full px-2.5 py-0.5 shadow-2xs transition"
+          data-q="What is today's news?">🌟 Today's News</button>
+        <button type="button" class="quick-ask shrink-0 min-h-[28px] text-[11px] sm:text-xs font-bold bg-white hover:bg-amber-50 text-indigo-900 border border-indigo-200 rounded-full px-2.5 py-0.5 shadow-2xs transition"
+          data-q="List all recent circulars">📋 Circulars</button>
+        <button type="button" class="quick-ask shrink-0 min-h-[28px] text-[11px] sm:text-xs font-bold bg-white hover:bg-amber-50 text-indigo-900 border border-indigo-200 rounded-full px-2.5 py-0.5 shadow-2xs transition"
+          data-q="Show me the Half-Yearly exam circular">📝 Exam Circular</button>
+        <button type="button" class="quick-ask shrink-0 min-h-[28px] text-[11px] sm:text-xs font-bold bg-white hover:bg-amber-50 text-indigo-900 border border-indigo-200 rounded-full px-2.5 py-0.5 shadow-2xs transition"
+          data-q="When is the half-yearly maths exam for Class 9?"> Class 9 Math Exam Date?</button>
+      </div>
+
+      <!-- Scrollable Messages Area -->
+      <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto px-3 py-2.5 space-y-2.5 scrollbar-thin bg-[radial-gradient(#e0e7ff_1px,transparent_1px)] [background-size:16px_16px]">
+        <!-- populated by JS -->
+      </div>
+
+      <!-- Kid-Friendly Mic & Input Bar (Always visible at bottom without scrolling) -->
+      <form id="chat-form" class="p-2 sm:p-2.5 bg-gradient-to-r from-indigo-50 via-white to-sky-50 border-t-2 border-indigo-100 flex items-center gap-2 shrink-0">
+        <button id="btn-mic" type="button" title="Tap to Speak"
+          class="w-12 h-12 rounded-2xl border-b-4 border-indigo-700 bg-gradient-to-br from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-xl shadow-md transition shrink-0 flex items-center justify-center active:translate-y-0.5">
+          🎤
+        </button>
+        <input id="chat-input" type="text" autocomplete="off"
+          placeholder="Tap 🎤 to speak or type here..."
+          class="flex-1 min-w-0 h-11 text-xs sm:text-sm font-semibold px-3 rounded-2xl border-2 border-indigo-200 bg-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 placeholder:text-slate-400" />
+        <button id="btn-send" type="submit"
+          class="px-3.5 sm:px-4 h-11 bg-emerald-500 hover:bg-emerald-600 disabled:bg-slate-300 text-white text-xs sm:text-sm font-extrabold rounded-2xl border-b-4 border-emerald-700 transition shadow-sm shrink-0 active:translate-y-0.5">
+          Ask 🚀
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Footer credit -->
+  <footer class="shrink-0 text-center py-1 bg-white/80 border-t border-indigo-100 text-[9px] sm:text-[10px] font-bold text-indigo-500 tracking-wide">
+    Designed by Thiraviya Kumar G
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 bg-indigo-950 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50">
+    Done!
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIG – Your Apps Script Web App URL
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzfSILaIfa-mtYfusCtSDSb2D2NOYL_gWnd-tTI2pLjWE5dbswQUrRgkE7XJ_vjTPed/exec";
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const speechSupported = "speechSynthesis" in window;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const state = {
+      voiceEnabled: speechSupported,
+      lang: "en",                 // "en" | "ta"
+      isListening: false,
+      isSending: false,
+      isSpeaking: false,
+      hasWelcomedOnOpen: false,
+      spokenOpenGreeting: false,
+      hasGreetedFirstTalk: false,
+      lastSpokenText: "",
+      messages: []
+    };
+
+    // =========================================================================
+    // 3. LIP-SYNC AVATAR & LIVE WAVEFORM CONTROLLER
+    // =========================================================================
+    const mouthShapes = ["closed", "small", "mid", "open"];
+    let lipSyncTimer = null;
+    let blinkTimer = null;
+    let mouthStepIndex = 0;
+
+    function setMouthShape(shape) {
+      const map = {
+        closed: document.getElementById("mouth-closed"),
+        small: document.getElementById("mouth-small"),
+        mid: document.getElementById("mouth-mid"),
+        open: document.getElementById("mouth-open")
+      };
+      Object.entries(map).forEach(([key, el]) => {
+        if (el) el.style.display = key === shape ? "" : "none";
+      });
+    }
+
+    function setWaveformMode(mode) {
+      const wf = document.getElementById("voice-waveform");
+      if (!wf) return;
+      const bars = wf.querySelectorAll(".wave-bar");
+
+      if (mode === "speaking") {
+        wf.classList.add("wave-active");
+        bars.forEach(b => b.className = "wave-bar w-[2.5px] h-3 rounded-full bg-emerald-500");
+      } else if (mode === "listening") {
+        wf.classList.add("wave-active");
+        bars.forEach(b => b.className = "wave-bar w-[2.5px] h-3 rounded-full bg-rose-500");
+      } else if (mode === "paused") {
+        wf.classList.remove("wave-active");
+        bars.forEach(b => b.className = "wave-bar w-[2.5px] h-3 rounded-full bg-amber-500");
+      } else {
+        wf.classList.remove("wave-active");
+        bars.forEach(b => b.className = "wave-bar w-[2.5px] h-3 rounded-full bg-indigo-400");
+      }
+    }
+
+    function updateAvatarStatusUI(mode) {
+      const badge = document.getElementById("avatar-badge");
+      const dot = document.getElementById("avatar-dot");
+      const textEl = document.getElementById("avatar-state-text");
+      const caption = document.getElementById("avatar-caption");
+      const ring = document.getElementById("avatar-speaking-ring");
+      const motionWrap = document.getElementById("avatar-motion-wrap");
+      const isTa = state.lang === "ta";
+
+      setWaveformMode(mode);
+
+      if (mode === "speaking") {
+        state.isSpeaking = true;
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-ping";
+        textEl.textContent = isTa ? "பேசுகிறேன்" : "Speaking";
+        caption.textContent = isTa ? "பதில் சொல்லிக் கொண்டிருக்கிறேன்." : "Speaking your answer...";
+        ring?.classList.remove("hidden");
+        motionWrap?.classList.remove("avatar-idle");
+        motionWrap?.classList.add("avatar-speaking");
+      } else if (mode === "paused") {
+        state.isSpeaking = false;
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300";
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        textEl.textContent = isTa ? "நிறுத்தப்பட்டது" : "Paused";
+        caption.textContent = isTa ? "குரல் நிறுத்தப்பட்டது. மீண்டும் பேசலாம்." : "Voice paused. Tap 🎤 or 🔁 anytime!";
+        ring?.classList.add("hidden");
+        motionWrap?.classList.remove("avatar-speaking");
+        motionWrap?.classList.add("avatar-idle");
+        setMouthShape("closed");
+      } else if (mode === "listening") {
+        state.isSpeaking = false;
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300";
+        dot.className = "w-2 h-2 rounded-full bg-rose-600 animate-pulse";
+        textEl.textContent = isTa ? "கவனிக்கிறேன்" : "Listening";
+        caption.textContent = isTa ? "உங்கள் கேள்வியைச் சொல்லுங்கள்!" : "I'm listening! Speak clearly...";
+        ring?.classList.add("hidden");
+        motionWrap?.classList.remove("avatar-speaking");
+        motionWrap?.classList.add("avatar-idle");
+        setMouthShape("closed");
+      } else {
+        state.isSpeaking = false;
+        badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200";
+        dot.className = "w-2 h-2 rounded-full bg-indigo-500";
+        textEl.textContent = isTa ? "தயார் ✨" : "Ready ✨";
+        caption.textContent = isTa
+          ? "மைக்கைத் தொட்டு கேள்வி கேளுங்கள்!"
+          : "Tap the 🎤 mic below and ask me anything!";
+        ring?.classList.add("hidden");
+        motionWrap?.classList.remove("avatar-speaking");
+        motionWrap?.classList.add("avatar-idle");
+        setMouthShape("closed");
+      }
+    }
+
+    function startLipSync() {
+      stopLipSync();
+      updateAvatarStatusUI("speaking");
+
+      const cadence = ["open", "mid", "small", "mid", "open", "closed", "small", "mid"];
+      lipSyncTimer = setInterval(() => {
+        if (!state.isSpeaking) {
+          stopLipSync();
+          return;
+        }
+        const shape = cadence[mouthStepIndex % cadence.length];
+        mouthStepIndex++;
+        setMouthShape(shape);
+      }, 135);
+    }
+
+    function pulseLipSyncOnBoundary() {
+      if (!state.isSpeaking) return;
+      const next = mouthShapes[1 + (mouthStepIndex % 3)];
+      mouthStepIndex++;
+      setMouthShape(next);
+    }
+
+    function stopLipSync(mode = "idle") {
+      if (lipSyncTimer) {
+        clearInterval(lipSyncTimer);
+        lipSyncTimer = null;
+      }
+      setMouthShape("closed");
+      updateAvatarStatusUI(mode);
+    }
+
+    function scheduleEyeBlink() {
+      clearTimeout(blinkTimer);
+      blinkTimer = setTimeout(() => {
+        const leftEye = document.getElementById("eye-left");
+        const rightEye = document.getElementById("eye-right");
+        if (leftEye && rightEye) {
+          leftEye.setAttribute("ry", "0.7");
+          rightEye.setAttribute("ry", "0.7");
+          setTimeout(() => {
+            leftEye.setAttribute("ry", "3.8");
+            rightEye.setAttribute("ry", "3.8");
+          }, 130);
+        }
+        scheduleEyeBlink();
+      }, 2800 + Math.random() * 2200);
+    }
+    scheduleEyeBlink();
+
+    // =========================================================================
+    // 4. HELPERS & GREETINGS
+    // =========================================================================
+    function showToast(msg, duration = 2200) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add("opacity-0"), duration);
+    }
+
+    function getWelcomeMessage() {
+      return state.lang === "ta"
+        ? "வணக்கம்! நான் உங்கள் பள்ளி குரல் நண்பன். சுற்றறிக்கைகள், தேர்வு அட்டவணை அல்லது இன்றைய செய்திகள் பற்றி கேளுங்கள்!"
+        : "Hi friend! I'm your School Voice Buddy. Ask me about circulars, exam dates, or today's news!";
+    }
+
+    function getFirstTalkWelcome() {
+      return state.lang === "ta"
+        ? "வணக்கம்! நான் கேட்டுக் கொண்டிருக்கிறேன். எந்தச் சுற்றறிக்கை, தேர்வு அல்லது செய்தி பற்றி தெரிந்து கொள்ள வேண்டும்?"
+        : "Hi there! Welcome to School Voice Chat. What circular, exam date, or news would you like to know?";
+    }
+
+    function isGreetingOnly(text) {
+      const q = String(text || "").trim().toLowerCase();
+      return /^(hi+|hello+|hey+|good\s*(morning|afternoon|evening)|வணக்கம்|ஹாய்|ஹலோ)[!.?]*$/i.test(q);
+    }
+
+    // =========================================================================
+    // 5. TEXT-TO-SPEECH + PAUSE + REPEAT + AUTO-STOP
+    // =========================================================================
+    function pauseAssistantSpeech(showFeedback = true) {
+      if (speechSupported) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      stopLipSync("paused");
+      if (showFeedback) {
+        showToast(state.lang === "ta" ? "குரல் நிறுத்தப்பட்டது" : "Voice paused");
+      }
+    }
+
+    function stopAssistantSpeechOnUserTalk() {
+      if (!speechSupported) return;
+      try {
+        if (window.speechSynthesis.speaking || state.isSpeaking) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+      stopLipSync(state.isListening ? "listening" : "idle");
+    }
+
+    function speakText(text, options = {}) {
+      if (!text) return false;
+      state.lastSpokenText = text;
+
+      if (!speechSupported || !state.voiceEnabled) return false;
+      try {
+        window.speechSynthesis.cancel();
+        const langCode = state.lang === "ta" ? "ta" : "en";
+        const voices = window.speechSynthesis.getVoices();
+        const voice = voices.find(v => v.lang.replace("_", "-") === langCode + "-IN")
+          || voices.find(v => v.lang.startsWith(langCode));
+
+        if (langCode === "ta" && voices.length && !voice && !options.silentMissingVoice) {
+          showToast("இந்தச் சாதனத்தில் தமிழ்க் குரல் இல்லை");
+        }
+
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = langCode + "-IN";
+        if (voice) u.voice = voice;
+        u.rate = 0.95;
+
+        u.onstart = () => {
+          startLipSync();
+          if (options.onStart) options.onStart();
+        };
+        u.onboundary = () => {
+          pulseLipSyncOnBoundary();
+        };
+        u.onend = () => {
+          stopLipSync("idle");
+          if (options.onEnd) options.onEnd();
+        };
+        u.onerror = () => {
+          stopLipSync("idle");
+        };
+
+        window.speechSynthesis.speak(u);
+        return true;
+      } catch (e) {
+        stopLipSync("idle");
+        return false;
+      }
+    }
+
+    function repeatLastResponse() {
+      if (!speechSupported) {
+        showToast("Speech not supported in this browser");
+        return;
+      }
+      if (!state.voiceEnabled) {
+        state.voiceEnabled = true;
+        updateVoiceButtonUI();
+      }
+      const latestAssistantMsg = [...state.messages].reverse().find(m => m.role === "assistant")?.text;
+      const textToRepeat = latestAssistantMsg || state.lastSpokenText || getWelcomeMessage();
+      speakText(textToRepeat);
+      showToast(state.lang === "ta" ? "மீண்டும் வாசிக்கிறேன் 🔁" : "Repeating answer 🔁");
+    }
+
+    function updateVoiceButtonUI() {
+      const btn = document.getElementById("btn-toggle-voice");
+      const dot = document.getElementById("voice-status-dot");
+      const label = document.getElementById("voice-status-label");
+
+      if (!speechSupported) {
+        btn.className = "min-h-[34px] px-2 sm:px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 flex items-center justify-center gap-1 bg-slate-100 text-slate-500 border-slate-200";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        label.textContent = "N/A";
+        return;
+      }
+
+      if (state.voiceEnabled) {
+        btn.className = "min-h-[34px] px-2 sm:px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 flex items-center justify-center gap-1 bg-emerald-100 text-emerald-900 border-emerald-300 active:translate-y-0.5";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        label.textContent = "ON";
+      } else {
+        btn.className = "min-h-[34px] px-2 sm:px-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border-b-2 flex items-center justify-center gap-1 bg-slate-100 text-slate-600 border-slate-300 active:translate-y-0.5";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        label.textContent = "OFF";
+      }
+    }
+
+    // =========================================================================
+    // 6. SPEECH RECOGNITION (Microphone)
+    // =========================================================================
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = "en-IN";
+
+      recognition.onspeechstart = () => {
+        stopAssistantSpeechOnUserTalk();
+      };
+
+      recognition.onstart = () => {
+        stopAssistantSpeechOnUserTalk();
+        state.isListening = true;
+        updateAvatarStatusUI("listening");
+        document.getElementById("btn-mic").classList.add("listening");
+        document.getElementById("btn-mic").textContent = "⏹";
+        showToast(state.lang === "ta" ? "கேட்கிறேன்... பேசுங்கள்!" : "Listening... speak now!");
+      };
+
+      recognition.onend = () => {
+        state.isListening = false;
+        if (!state.isSpeaking) updateAvatarStatusUI("idle");
+        document.getElementById("btn-mic").classList.remove("listening");
+        document.getElementById("btn-mic").textContent = "🎤";
+      };
+
+      recognition.onresult = (event) => {
+        stopAssistantSpeechOnUserTalk();
+        const transcript = event.results[0][0].transcript.trim();
+        if (transcript) {
+          document.getElementById("chat-input").value = transcript;
+          handleSend(transcript, { fromVoice: true });
+        }
+      };
+
+      recognition.onerror = (event) => {
+        state.isListening = false;
+        if (!state.isSpeaking) updateAvatarStatusUI("idle");
+        document.getElementById("btn-mic").classList.remove("listening");
+        document.getElementById("btn-mic").textContent = "🎤";
+        if (event.error !== "aborted") {
+          showToast("Could not hear you. Tap 🎤 and try again!");
+        }
+      };
+    }
+
+    document.getElementById("btn-mic").addEventListener("click", () => {
+      stopAssistantSpeechOnUserTalk();
+
+      if (!recognition) {
+        showToast("Voice input not supported in this browser. Please type.");
+        return;
+      }
+
+      if (state.isListening) {
+        recognition.stop();
+        return;
+      }
+
+      try {
+        recognition.lang = state.lang === "ta" ? "ta-IN" : "en-IN";
+        recognition.start();
+      } catch (e) {
+        showToast("Microphone already active or permission denied.");
+      }
+    });
+
+    // =========================================================================
+    // 7. BACKEND CALL
+    // =========================================================================
+    async function answerQuery(question) {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("PASTE_YOUR")) {
+        return {
+          text: "Please set your Apps Script Web App URL in the HTML file.",
+          circulars: [],
+          source: "Setup needed"
+        };
+      }
+
+      // Send previous USER questions only.
+// Never send previous AI answers as factual context.
+const history = state.messages
+  .slice(0, -1)
+  .filter(m => m.role === "user")
+  .slice(-4)
+  .map(m => ({
+    role: "user",
+    content: m.text
+  }));
+
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 90000);
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "ask", question, lang: state.lang, history }),
+          signal: ctrl.signal
+        });
+
+        let data;
+        try {
+          data = await res.json();
+        } catch (e) {
+          throw new Error("No data from server. Check the deployment access is 'Anyone'.");
+        }
+
+        if (!data.ok) {
+          throw new Error(data.error || "Backend returned an error");
+        }
+
+        return {
+          text: data.answer || "No answer received.",
+          circulars: Array.isArray(data.circulars) ? data.circulars : [],
+          source: "Circulars & News"
+        };
+      } catch (err) {
+        const msg = err.name === "AbortError"
+          ? "The server took too long. Please try again."
+          : `Sorry, connection problem: ${err.message}`;
+        return {
+          text: msg,
+          circulars: [],
+          source: "Error"
+        };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // =========================================================================
+    // 8. CHAT UI, RESET & INTERACTION FLOW
+    // =========================================================================
+    const chatMessagesEl = document.getElementById("chat-messages");
+
+    function renderMessages() {
+      chatMessagesEl.innerHTML = "";
+
+      state.messages.forEach((msg) => {
+        const isUser = msg.role === "user";
+        const wrap = document.createElement("div");
+        wrap.className = `flex flex-col ${isUser ? "items-end" : "items-start"}`;
+
+        const bubble = document.createElement("div");
+        bubble.className = isUser
+          ? "max-w-[85%] bg-gradient-to-br from-indigo-500 to-indigo-600 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-2xl rounded-br-sm shadow-sm"
+          : "max-w-[88%] bg-white text-slate-800 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-2xl rounded-bl-sm border-2 border-indigo-100 shadow-2xs whitespace-pre-line";
+        bubble.textContent = msg.text;
+        wrap.appendChild(bubble);
+
+        if (!isUser && msg.circulars?.length > 0) {
+          const linksWrap = document.createElement("div");
+          linksWrap.className = "flex flex-wrap gap-1.5 mt-1.5 max-w-[88%]";
+          msg.circulars.forEach((c) => {
+            const a = document.createElement("a");
+            a.href = c.url;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.className = "inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 px-2.5 py-1 rounded-xl transition";
+            a.innerHTML = `📄 ${c.name}`;
+            linksWrap.appendChild(a);
+          });
+          wrap.appendChild(linksWrap);
+        }
+
+        if (!isUser) {
+          const footer = document.createElement("div");
+          footer.className = "flex items-center gap-3 mt-1 px-1";
+
+          if (msg.source) {
+            const src = document.createElement("span");
+            src.className = "text-[10px] font-bold text-indigo-400";
+            src.textContent = msg.source;
+            footer.appendChild(src);
+          }
+
+          if (speechSupported) {
+            const speakBtn = document.createElement("button");
+            speakBtn.type = "button";
+            speakBtn.className = "text-[11px] font-extrabold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-full";
+            speakBtn.textContent = "🔊 Listen again";
+            speakBtn.onclick = () => speakText(msg.text);
+            footer.appendChild(speakBtn);
+          }
+
+          wrap.appendChild(footer);
+        }
+
+        chatMessagesEl.appendChild(wrap);
+      });
+
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function resetChatSession() {
+      stopAssistantSpeechOnUserTalk();
+      if (recognition && state.isListening) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      state.isSending = false;
+      state.hasGreetedFirstTalk = false;
+      document.getElementById("btn-send").disabled = false;
+      document.getElementById("chat-input").value = "";
+
+      const freshWelcome = getWelcomeMessage();
+      state.lastSpokenText = freshWelcome;
+      state.messages = [{
+        role: "assistant",
+        text: freshWelcome,
+        circulars: [],
+        source: "Ready"
+      }];
+      renderMessages();
+      updateAvatarStatusUI("idle");
+      showToast(state.lang === "ta" ? "புதிய உரையாடல் தொடங்கியது ✨" : "Chat cleared & ready ✨");
+    }
+
+    function showTypingIndicator() {
+      const wrap = document.createElement("div");
+      wrap.id = "typing-indicator";
+      wrap.className = "flex items-start";
+      wrap.innerHTML = `
+        <div class="bg-white border-2 border-indigo-100 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-sm text-indigo-500 shadow-2xs">
+          <span class="inline-flex gap-1.5 items-center">
+            <span class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay:0ms"></span>
+            <span class="w-2 h-2 bg-sky-400 rounded-full animate-bounce" style="animation-delay:150ms"></span>
+            <span class="w-2 h-2 bg-amber-400 rounded-full animate-bounce" style="animation-delay:300ms"></span>
+          </span>
+        </div>`;
+      chatMessagesEl.appendChild(wrap);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      document.getElementById("typing-indicator")?.remove();
+    }
+
+    async function handleSend(text, opts = {}) {
+      stopAssistantSpeechOnUserTalk();
+
+      const trimmed = (text || "").trim();
+      if (!trimmed || state.isSending) return;
+
+      state.isSending = true;
+      const sendBtn = document.getElementById("btn-send");
+      sendBtn.disabled = true;
+
+      state.messages.push({ role: "user", text: trimmed });
+      renderMessages();
+
+      if (!state.hasGreetedFirstTalk && isGreetingOnly(trimmed)) {
+        state.hasGreetedFirstTalk = true;
+        const greetText = getFirstTalkWelcome();
+        state.lastSpokenText = greetText;
+        state.messages.push({
+          role: "assistant",
+          text: greetText,
+          circulars: [],
+          source: "Welcome"
+        });
+        renderMessages();
+        state.isSending = false;
+        sendBtn.disabled = false;
+        if (state.voiceEnabled) speakText(greetText, { silentMissingVoice: true });
+        return;
+      }
+
+      let welcomePrefix = "";
+      if (!state.hasGreetedFirstTalk) {
+        state.hasGreetedFirstTalk = true;
+        welcomePrefix = state.lang === "ta"
+          ? "வணக்கம்! இதோ பதில்: "
+          : "Hi there! Here you go: ";
+      }
+
+      showTypingIndicator();
+      const res = await answerQuery(trimmed);
+      removeTypingIndicator();
+
+      const finalAnswer = welcomePrefix ? `${welcomePrefix}${res.text}` : res.text;
+      state.lastSpokenText = finalAnswer;
+      state.messages.push({
+        role: "assistant",
+        text: finalAnswer,
+        circulars: res.circulars,
+        source: res.source
+      });
+      renderMessages();
+
+      state.isSending = false;
+      sendBtn.disabled = false;
+
+      if (state.voiceEnabled) {
+        speakText(finalAnswer);
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.getElementById("btn-pause-voice").addEventListener("click", () => {
+      pauseAssistantSpeech(true);
+    });
+
+    document.getElementById("btn-repeat-last").addEventListener("click", () => {
+      repeatLastResponse();
+    });
+
+    document.getElementById("btn-reset-chat").addEventListener("click", () => {
+      resetChatSession();
+    });
+
+    document.getElementById("chat-input").addEventListener("input", () => {
+      stopAssistantSpeechOnUserTalk();
+    });
+
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (state.isSending) {
+        e.stopImmediatePropagation();
+        return;
+      }
+      stopAssistantSpeechOnUserTalk();
+      const input = document.getElementById("chat-input");
+      const val = input.value;
+      input.value = "";
+      handleSend(val, { fromVoice: false });
+    });
+
+    document.querySelectorAll(".quick-ask").forEach((btn) => {
+      btn.addEventListener("click", () => handleSend(btn.dataset.q));
+    });
+
+    document.querySelectorAll(".news-cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => handleSend(btn.dataset.q));
+    });
+
+    document.getElementById("btn-toggle-voice").addEventListener("click", () => {
+      if (!speechSupported) {
+        showToast("Speech not supported in this browser");
+        return;
+      }
+      state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled) {
+        pauseAssistantSpeech(false);
+      }
+      updateVoiceButtonUI();
+      showToast(state.voiceEnabled ? "Voice replies ON 🔊" : "Voice replies OFF 🔇");
+    });
+
+    const chips = [...document.querySelectorAll(".quick-ask")];
+    const chipsEn = chips.map(b => [b.textContent, b.dataset.q]);
+    const chipsTa = [
+      ["🌟 இன்றைய செய்தி", "இன்றைய செய்தி என்ன?"],
+      ["📋 சுற்றறிக்கைகள்", "சமீபத்திய சுற்றறிக்கைகளைக் காட்டு"],
+      ["📝 தேர்வுச் சுற்றறிக்கை", "அரையாண்டுத் தேர்வுச் சுற்றறிக்கையைக் காட்டு"],
+      ["➗ 9ஆம் வகுப்புக் கணிதம்?", "9ஆம் வகுப்புக் கணித அரையாண்டுத் தேர்வு எப்போது?"]
+    ];
+
+    function setLanguage(lang) {
+      stopAssistantSpeechOnUserTalk();
+      state.lang = lang;
+
+      if (recognition) {
+        recognition.lang = lang === "ta" ? "ta-IN" : "en-IN";
+      }
+
+      document.getElementById("btn-lang-en").className = lang === "en"
+        ? "min-h-[30px] px-2 text-[11px] sm:text-xs font-extrabold rounded-lg transition bg-white text-indigo-900 shadow-sm"
+        : "min-h-[30px] px-2 text-[11px] sm:text-xs font-extrabold rounded-lg transition text-indigo-600 hover:text-indigo-900";
+
+      document.getElementById("btn-lang-ta").className = lang === "ta"
+        ? "min-h-[30px] px-2 text-[11px] sm:text-xs font-extrabold rounded-lg transition bg-white text-indigo-900 shadow-sm"
+        : "min-h-[30px] px-2 text-[11px] sm:text-xs font-extrabold rounded-lg transition text-indigo-600 hover:text-indigo-900";
+
+      const ta = state.lang === "ta";
+      chips.forEach((b, i) => {
+        [b.textContent, b.dataset.q] = (ta ? chipsTa : chipsEn)[i];
+      });
+      document.getElementById("chat-input").placeholder = ta
+        ? "🎤 தொட்டுப் பேசுங்கள் அல்லது தட்டச்சு செய்யுங்கள்..."
+        : "Tap 🎤 to speak or type here...";
+      document.getElementById("pause-status-label").textContent = ta ? "நிறுத்து" : "Pause";
+      document.getElementById("repeat-btn-label").textContent = ta ? "மீண்டும்" : "Repeat";
+
+      if (state.messages.length === 1 && state.messages[0].role === "assistant") {
+        const updatedWelcome = getWelcomeMessage();
+        state.messages[0].text = updatedWelcome;
+        state.lastSpokenText = updatedWelcome;
+        renderMessages();
+      }
+      updateAvatarStatusUI("idle");
+      showToast(lang === "ta" ? "மொழி: தமிழ்" : "Language: English");
+    }
+
+    document.getElementById("btn-lang-en").addEventListener("click", () => setLanguage("en"));
+    document.getElementById("btn-lang-ta").addEventListener("click", () => setLanguage("ta"));
+
+    // =========================================================================
+    // 10. INIT & FIRST-INTERACTION GREETING UNLOCK
+    // =========================================================================
+    const welcomeText = getWelcomeMessage();
+    state.lastSpokenText = welcomeText;
+    state.messages.push({
+      role: "assistant",
+      text: welcomeText,
+      circulars: [],
+      source: "Ready"
+    });
+    state.hasWelcomedOnOpen = true;
+
+    renderMessages();
+    updateVoiceButtonUI();
+    updateAvatarStatusUI("idle");
+
+    function trySpeakOpeningGreeting() {
+      if (state.spokenOpenGreeting || !state.voiceEnabled || !speechSupported) return;
+      const started = speakText(welcomeText, {
+        silentMissingVoice: true,
+        onStart: () => {
+          state.spokenOpenGreeting = true;
+        }
+      });
+      if (started) {
+        setTimeout(() => {
+          if (window.speechSynthesis.speaking) {
+            state.spokenOpenGreeting = true;
+          }
+        }, 120);
+      }
+    }
+
+    window.addEventListener("load", () => {
+      trySpeakOpeningGreeting();
+    });
+
+    ["pointerdown", "keydown"].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (!state.spokenOpenGreeting && !state.isListening && !state.isSending) {
+          state.spokenOpenGreeting = true;
+          speakText(getWelcomeMessage(), { silentMissingVoice: true });
+        }
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

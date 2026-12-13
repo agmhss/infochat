@@ -1,0 +1,31 @@
+{
+  "entities": {
+    "AppStats": {
+      "title": "App Statistics",
+      "description": "Global statistics for the application, such as visitor count and reply count.",
+      "type": "object",
+      "properties": {
+        "visitorCount": {
+          "type": "integer",
+          "description": "The total number of unique visitors (simulated by incrementing on page load)."
+        },
+        "replyCount": {
+          "type": "integer",
+          "description": "The total number of AI replies generated across all users."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The last time the stats were updated."
+        }
+      },
+      "required": ["visitorCount", "replyCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "stats/global": {
+      "schema": "AppStats",
+      "description": "Singleton document containing global app statistics."
+    }
+  }
+}

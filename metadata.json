@@ -1,0 +1,11 @@
+{
+  "name": " Edu Assistant ",
+  "description": "A powerful and free AI assistant for students and teachers at AGMHSS.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Bootstrapped admin (verified email) or explicit admins collection membership
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'agmhsspatteeswaram@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAppStats(data) {
+      return data.keys().hasAll(['visitorCount', 'replyCount', 'updatedAt']) &&
+             data.keys().hasOnly(['visitorCount', 'replyCount', 'updatedAt']) &&
+             data.visitorCount is int && data.visitorCount >= 0 &&
+             data.replyCount is int && data.replyCount >= 0 &&
+             data.updatedAt is timestamp;
+    }
+
+    // --- Collections ---
+
+    // Global Stats Singleton (stats/global)
+    match /stats/{statsId} {
+      // Allow public single-doc reads strictly for the singleton document
+      allow get: if isValidId(statsId) && statsId == 'global';
+      allow list: if false;
+
+      // Allow initialization strictly for stats/global with valid starting values
+      allow create: if isValidId(statsId) && statsId == 'global' && isValidAppStats(incoming()) && (
+        (isAdmin() && incoming().updatedAt == request.time) ||
+        (
+          incoming().updatedAt == request.time &&
+          incoming().visitorCount <= 1 &&
+          incoming().replyCount <= 1 &&
+          (incoming().visitorCount + incoming().replyCount) <= 1
+        )
+      );
+
+      // Allow updates via strict action-based +1 increments, wrapped by validation helper
+      allow update: if isValidId(statsId) && statsId == 'global' && isValidAppStats(incoming()) && (
+        (isAdmin() && incoming().updatedAt == request.time) ||
+        // Action: Increment Visitor Count
+        (incoming().diff(existing()).affectedKeys().hasOnly(['visitorCount', 'updatedAt']) &&
+         incoming().visitorCount == existing().visitorCount + 1 &&
+         incoming().updatedAt == request.time) ||
+        // Action: Increment Reply Count
+        (incoming().diff(existing()).affectedKeys().hasOnly(['replyCount', 'updatedAt']) &&
+         incoming().replyCount == existing().replyCount + 1 &&
+         incoming().updatedAt == request.time)
+      );
+
+      // Denial of Wallet: No deletions allowed
+      allow delete: if false;
+    }
+
+    // Admin Collection (System-only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
